@@ -1,6 +1,8 @@
 """Utilities for loading, normalizing, and searching the fictional job feed."""
 import base64
 import gzip
+import base64
+import gzip
 import json
 import re
 from pathlib import Path
