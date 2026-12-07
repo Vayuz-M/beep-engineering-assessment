@@ -30,7 +30,7 @@ def min_years(experience):
     e = str(experience).strip().casefold()
     if "fresher" in e or "intern" in e:
         return 0
-    numbers = re.findall(r"\\d+(?:\\.\\d+)?", e)
+    numbers = re.findall(r"\d+(?:\.\d+)?", e)
     return float(numbers[0]) if numbers and "." in numbers[0] else (int(numbers[0]) if numbers else None)
 
 
