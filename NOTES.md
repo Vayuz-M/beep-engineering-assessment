@@ -1,9 +1,8 @@
-1. Experience parsing used the last number in a range, excluding fresher-eligible roles.
-2. Changed parsing to use the first (minimum) numeric requirement.
-3. City normalization now trims whitespace and ignores case.
-4. Duplicate detection now compares normalized company/title/city values.
-5. Added search() with city, title-substring, and fresher filters.
-6. Added a FastAPI GET /jobs endpoint with JSON results.
-7. Results are deduplicated and sorted by posting date, newest first.
-8. Kept supplied tests unchanged and added focused search coverage.
-9. Chose the backend track; no frontend page or deployment was built.
+1. Fixed city normalization so aliases and mixed casing resolve consistently.
+2. Fixed experience parsing to use the minimum value in ranges such as 0-2 and 1-3 years.
+3. Made duplicate detection case-insensitive across company, title, and normalized city.
+4. Added the required search(jobs, city, role_contains, fresher_only) function.
+5. Added GET /jobs with city, title query, and fresher_only filters; results sort newest first.
+6. Preserved all 325 supplied job records; stored the dataset compactly and decode it transparently in load().
+7. Kept the original assessment tests unchanged and added separate tests for search behavior.
+8. Chose the backend track; no frontend page or deployment was built.
