@@ -34,4 +34,4 @@ Open `http://127.0.0.1:8000/docs` for interactive API documentation.
 - `fresher_only` defaults to `true`; set it to `false` to include all experience levels.
 - Results are deduplicated and sorted by `posted_on` newest first.
 
-The bundled dataset contains fictional job listings supplied with the assessment.
+The bundled dataset contains all 325 fictional job listings supplied with the assessment. It is stored in a compact gzip/base64 JSON wrapper to keep the repository upload small; `jobfeed.feed.load()` transparently decodes it and returns the original list of job records.
