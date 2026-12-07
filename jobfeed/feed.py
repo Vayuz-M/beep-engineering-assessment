@@ -1,16 +1,27 @@
 """Utilities for loading, normalizing, and searching the fictional job feed."""
+import base64
+import gzip
 import json
 import re
 from pathlib import Path
 
-CITY_ALIASES = {"bangalore": "Bengaluru", "gurgaon": "Gurugram", "delhi": "New Delhi", "navi mumbai": "Mumbai"}
+CITY_ALIASES = {
+    "bangalore": "Bengaluru",
+    "gurgaon": "Gurugram",
+    "delhi": "New Delhi",
+    "navi mumbai": "Mumbai",
+}
 
 
 def load(path=None):
-    """Load job records; default to this project's data/jobs.json."""
+    """Load job records, including the compact repository representation."""
     data_path = Path(path) if path is not None else Path(__file__).resolve().parent.parent / "data" / "jobs.json"
     with data_path.open(encoding="utf-8") as f:
-        return json.load(f)
+        data = json.load(f)
+    if isinstance(data, dict) and data.get("_encoding") == "gzip+base64":
+        raw = gzip.decompress(base64.b64decode(data["_payload"]))
+        data = json.loads(raw.decode("utf-8"))
+    return data
 
 
 def normalize_city(city):
@@ -31,7 +42,9 @@ def min_years(experience):
     if "fresher" in e or "intern" in e:
         return 0
     numbers = re.findall(r"\d+(?:\.\d+)?", e)
-    return float(numbers[0]) if numbers and "." in numbers[0] else (int(numbers[0]) if numbers else None)
+    if not numbers:
+        return None
+    return float(numbers[0]) if "." in numbers[0] else int(numbers[0])
 
 
 def is_fresher(job):
@@ -47,8 +60,11 @@ def dedupe(jobs):
     """Keep the first occurrence of each company/title/city posting, ignoring case."""
     seen, out = set(), []
     for job in jobs:
-        key = (_normalized_key(job.get("company")), _normalized_key(job.get("title")),
-               _normalized_key(normalize_city(job.get("city", ""))))
+        key = (
+            _normalized_key(job.get("company")),
+            _normalized_key(job.get("title")),
+            _normalized_key(normalize_city(job.get("city", ""))),
+        )
         if key not in seen:
             seen.add(key)
             out.append(job)
@@ -56,19 +72,30 @@ def dedupe(jobs):
 
 
 def fresher_feed(jobs):
-    return [dict(job, city=normalize_city(job.get("city", "")))
-            for job in dedupe(jobs) if is_fresher(job)]
+    """Return deduplicated fresher-friendly jobs with normalized city names."""
+    return [
+        dict(job, city=normalize_city(job.get("city", "")))
+        for job in dedupe(jobs)
+        if is_fresher(job)
+    ]
 
 
 def search(jobs, city=None, role_contains=None, fresher_only=True):
     """Filter by city and title substring; return newest postings first."""
     results = fresher_feed(jobs) if fresher_only else [
-        dict(job, city=normalize_city(job.get("city", ""))) for job in dedupe(jobs)
+        dict(job, city=normalize_city(job.get("city", "")))
+        for job in dedupe(jobs)
     ]
     if city:
-        wanted = normalize_city(city).casefold()
-        results = [j for j in results if normalize_city(j.get("city", "")).casefold() == wanted]
+        wanted_city = normalize_city(city).casefold()
+        results = [
+            job for job in results
+            if normalize_city(job.get("city", "")).casefold() == wanted_city
+        ]
     if role_contains:
         needle = str(role_contains).strip().casefold()
-        results = [j for j in results if needle in str(j.get("title", "")).casefold()]
-    return sorted(results, key=lambda j: str(j.get("posted_on", "")), reverse=True)
+        results = [
+            job for job in results
+            if needle in str(job.get("title", "")).casefold()
+        ]
+    return sorted(results, key=lambda job: str(job.get("posted_on", "")), reverse=True)
